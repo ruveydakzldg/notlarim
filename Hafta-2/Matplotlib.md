@@ -85,11 +85,6 @@ kesintisiz mavi sinüs dalgası, kesikli ızgaraları ve sağ üst köşesinde
 'Sensör Sinyali' etiketi bulunan profesyonel bir grafik penceresi oluşturulur.]
 ```
 
-#### Sık Yapılan Hatalar ve Çözümü:
-- **`plt.` ile `ax.` Metotlarının Karıştırılması:** Pyplot arayüzünde `plt.xlabel("...")` yazılırken, OO arayüzde `ax.set_xlabel("...")` yazılır. `ax.xlabel()` yazmak `AttributeError: 'Axes' object has no attribute 'xlabel'` hatası üretir. `set_` önekine dikkat edilmelidir.
-
----
-
 ### 2.2 Çizgi Grafiği: `plot()`
 
 Sürekli verileri, telemetri akışlarını ve zaman serilerini göstermek için en sık başvurulan grafiktir. Verilen $(x, y)$ noktalarını düz çizgilerle birbirine bağlar.
@@ -304,78 +299,6 @@ plt.show()
 [0 mm merkezli çan eğrisi şeklinde 30 çubuklu bir histogram oluşur; 
 -30 mm ve +30 mm noktalarındaki kırmızı kesikli dikey sınırlar tolerans aşımı 
 yapan aykırı değerleri net biçimde ayırır.]
-```
-
----
-
-### 2.6 Grafik Başlığı, Eksen Etiketleri ve Izgara Yönetimi
-
-Bir mühendislik grafiği birimler, başlıklar ve referans çizgileri olmadan hiçbir değer taşımaz.
-
-- `ax.set_title("Başlık", fontsize=..., fontweight=..., pad=...)`: Grafiğin ana başlığını belirler. `pad` başlık ile grafik arasındaki piksel boşluğudur.
-- `ax.set_xlabel("Ad (Birim)")`, `ax.set_ylabel("Ad (Birim)")`: Eksenlerin neyi temsil ettiğini ve fiziksel birimini açıklar.
-- `ax.grid(True, which='both', linestyle='--', alpha=0.5)`: Izgara ekler. `axis='x'` veya `axis='y'` ile sadece tek bir yöne ızgara konulabilir.
-- `ax.legend()`: Çizimlerde belirtilen `label` parametrelerini bir kutu içinde gösterir. `loc='best'`, `'upper left'`, `'lower right'` ile konumu ayarlanır.
-- `ax.set_xlim(min, max)` / `ax.set_ylim(min, max)`: Eksen sınırlarını manuel sabitlemek için kullanılır.
-
-#### Sık Yapılan Hatalar ve Çözümü:
-- **Birim Belirtmeme Hatası:** Y eksenine sadece `Hız` yazmak kabul edilemez bir mühendislik hatasıdır (`km/h` mi yoksa `m/s` mi?). Mutlaka `Hız (km/h)` formatında birim yazılmalıdır.
-- **Lejantın Grafiği Örtmesi:** Lejant kutusu çizginin üzerine binerse `ax.legend(loc='upper right')` ile boş bir köşeye taşınmalı veya `bbox_to_anchor=(1.05, 1)` ile grafik dışına çıkarılmalıdır.
-
----
-
-### 2.7 Çoklu Grafik Mimarisi: `subplot()` ve `subplots()`
-
-Aynı pencere içinde alt alta veya yan yana birden çok grafik çizmek için `plt.subplots(nrows, ncols)` yapısı kullanılır.
-
-#### Önemli Parametreler:
-- `nrows`: Satır sayısı.
-- `ncols`: Sütun sayısı.
-- `sharex` / `sharey`: Eksenleri ortak kilitleme (Zaman serilerinde `sharex=True` yapmak zoom ve kaydırmada iki grafiği senkronize tutar).
-- `figsize`: Toplam pencere boyutu `(genişlik, yükseklik)`.
-
-#### İndeksleme Mantığı:
-- `plt.subplots(2, 1)` çağrıldığında `ax` tek boyutlu 2 elemanlı bir dizidir (`ax[0]`, `ax[1]`).
-- `plt.subplots(2, 2)` çağrıldığında `ax` 2x2 boyutlu bir matristir (`ax[0, 0]`, `ax[0, 1]`, `ax[1, 0]`, `ax[1, 1]`).
-
-#### Kod Örneği:
-```python
-import matplotlib.pyplot as plt
-import numpy as np
-
-t = np.linspace(0, 5, 200)
-hiz = 20 * np.exp(-0.4 * t) * np.sin(3 * t) + 50
-direksiyon_acisi = 15 * np.cos(2 * t)
-
-# 2 Satır, 1 Sütunluk senkronize çizim alanı
-fig, axes = plt.subplots(nrows=2, ncols=1, figsize=(9, 6), sharex=True)
-
-# Üst Panel: ax[0]
-axes[0].plot(t, hiz, color="firebrick", linewidth=1.8)
-axes[0].set_title("Otonom Araç Dinamikleri Telemetri Ekranı")
-axes[0].set_ylabel("Hız (km/h)")
-axes[0].grid(True)
-
-# Alt Panel: ax[1]
-axes[1].plot(t, direksiyon_acisi, color="darkorange", linewidth=1.8, linestyle="-.")
-axes[1].set_xlabel("Zaman (saniye)")
-axes[1].set_ylabel("Direksiyon Açısı (°)")
-axes[1].grid(True)
-
-# Grafikler arasındaki etiketlerin birbirine girmesini engelleyen sihirli komut
-plt.tight_layout()
-plt.show()
-```
-
-#### Konsol Çıktısı / Grafik Sonucu:
-```text
-[Tek bir pencerede dikey olarak alt alta yerleşmiş, X eksenleri senkronize, 
-üstte hız salınımını, altta direksiyon manevrasını gösteren iki panelli dashboard üretilir.]
-```
-
-#### Sık Yapılan Hatalar ve Çözümü:
-- **`plt.tight_layout()` Unutulması:** Çoklu grafiklerde üstteki grafiğin X ekseni yazıları ile alttaki grafiğin başlığı üst üste biner. Çizim tamamlanıp `plt.show()` demeden hemen önce `plt.tight_layout()` çağrılmalıdır.
-- **`plt.savefig()` Tuzağı:** Grafiği dosyaya kaydederken `plt.show()` komutundan SONRA `plt.savefig("grafik.png")` çağrılırsa boş beyaz bir resim kaydedilir! Çünkü `show()` pencere kapandığında çizim hafızasını temizler. Doğru sıralama: Önce `savefig`, sonra `show` olmalıdır.
 
 ---
 
