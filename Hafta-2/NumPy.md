@@ -250,10 +250,6 @@ Hesaplanan Eşit Adım Boyutu: 2.0
 
 Bir dizinin toplam eleman sayısını (`size`) değiştirmeden, satır ve sütun boyutlarını (tensör yapısını) yeniden düzenler.
 
-#### Önemli Parametreler:
-- `newshape`: Yeni boyutları belirten tamsayı veya tamsayı tuple'ı. Boyutlardan bir tanesi `-1` girilebilir. `-1` girildiğinde NumPy toplam eleman sayısına bakarak o eksenin boyutunu otomatik olarak hesaplar.
-- `order`: Bellekten okuma sırası ('C' satır öncelikli C tarzı, 'F' sütun öncelikli Fortran tarzı). Varsayılan: `'C'`.
-
 #### Kod Örneği:
 ```python
 import numpy as np
@@ -416,41 +412,6 @@ A Matrisinin Transpozu A.T (3x2):
  [[1 4]
  [2 5]
  [3 6]]
-```
-
-#### c) Lineer Cebir Modülü (`np.linalg`) Fonksiyonları
-- `np.linalg.inv(M)`: Kare bir matrisin tersini ($M^{-1}$) alır.
-- `np.linalg.det(M)`: Kare matrisin determinantını hesaplar.
-- `np.eye(n)`: $n \times n$ boyutunda birim matris (Identity matrix) üretir.
-
-```python
-M = np.array([
-    [4.0, 7.0],
-    [2.0, 6.0]
-])
-
-det_M = np.linalg.det(M)
-inv_M = np.linalg.inv(M)
-
-print("Determinant:", det_M)
-print("Matris Tersi:\n", inv_M)
-print("M @ M_tersi (Birim Matrise Yakınsama):\n", np.round(M @ inv_M))
-```
-
-#### Konsol Çıktısı:
-```text
-Determinant: 10.000000000000002
-Matris Tersi:
- [[ 0.6 -0.7]
- [-0.2  0.4]]
-M @ M_tersi (Birim Matrise Yakınsama):
- [[1. 0.]
- [0. 1.]]
-```
-
-#### Sık Yapılan Hatalar ve Çözümü:
-- **`*` ile `@` Karışıklığı:** İki boyutlu matrislerde `A * B` yazıldığında NumPy eleman bazlı (Hadamard product) çarpar ve boyutlar birebir aynı değilse hata verir. Mühendislik formüllerindeki matris çarpımı için her zaman `@` veya `np.dot()` kullanılmalıdır.
-- **Tekil (Singular) Matris Hatası:** Determinantı 0 olan bir matrisin tersi alınamaz. `np.linalg.inv()` çalıştırıldığında `LinAlgError: Singular matrix` hatası fırlatılır. Matris tersi almadan önce determinantın sıfırdan farklı olup olmadığı kontrol edilmelidir.
 
 ---
 
