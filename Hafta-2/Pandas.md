@@ -33,15 +33,6 @@ NumPy dizileri homojen (tek veri tipi) olmak zorunda olduğundan ve sütun isiml
 
 ---
 
-### 1.3 Yapay Zeka ve Veri Analitiği Perspektifinden Önemi
-Yapay zeka modellerinin başarısı, beslendikleri verinin kalitesine ve doğru yapılandırılmasına bağlıdır:
-- **Öznitelik Mühendisliği (Feature Engineering):** Makine öğrenimi algoritmalarına girdi sağlamak için zaman serisi kaydırmaları (`shift`), fark alma (`diff`) ve istatistiksel dönüşümlerin uygulanması.
-- **Model Öncesi Veri Temizleme:** Sensör arızalarından kaynaklanan gürültülü ve eksik gözlemlerin ayıklanması, kategorik değişkenlerin dönüştürülmesi ve anomali tespiti.
-- **Zaman Serisi ve Telemetri Analizi:** Otonom sistemlerden, robotik sensörlerden ve test araçlarından akan milyonlarca satırlık zaman damgalı verinin performans metriklerine dönüştürülmesi.
-
-Bu analitik süreçlerde veriyi hızlıca filtrelemek, özet tablolar (pivot table) üretmek ve eksik verileri ayıklamak için Pandas temel standarttır.
-
----
 
 ## 2. Temel Fonksiyonlar ve Yapılar
 
@@ -111,66 +102,8 @@ DataFrame'den çekilen sütunun tipi: <class 'pandas.core.series.Series'>
 
 ---
 
-### 2.2 Veri Okuma: `read_csv()` ve `read_excel()`
 
-Disk üzerindeki yapılandırılmış dosyaları doğrudan Pandas DataFrame nesnesine yükler.
-
-#### Önemli Parametreler:
-- `filepath_or_buffer`: Dosya yolu (`str`).
-- `sep` / `delimiter`: Sütun ayırıcı karakter (Varsayılan: `,`). Türkiye bölgesel ayarlarında Excel dosyaları noktalı virgül (`;`) ürettiği için `sep=';'` belirtmek hayat kurtarır.
-- `header`: Hangi satırın sütun ismi olarak kabul edileceği (Varsayılan: `0`). Başlık yoksa `header=None` verilir.
-- `index_col`: Tablonun satır indeksi yapılacak sütunun adı veya indeksi.
-- `usecols`: Bellekten tasarruf etmek için yalnızca belirli sütunları okumayı sağlar (örn: `usecols=["zaman", "hiz"]`).
-- `parse_dates`: Zaman damgalarını string yerine `pd.Timestamp` nesnesine dönüştürmek için kullanılır.
-- `sheet_name` *(sadece `read_excel`)*: Okunacak Excel sayfasının adı veya sıra numarası.
-
-#### Kod Örneği:
-```python
-import pandas as pd
-import io
-
-# Örnek CSV içeriği (Can Bus telemetri kütüğü simülasyonu)
-csv_icerik = """timestamp,vites,direksiyon_acisi,hata_kodu
-2026-11-21 14:00:00,D,1.2,0
-2026-11-21 14:00:01,D,0.8,0
-2026-11-21 14:00:02,N,-3.5,102
-"""
-
-# io.StringIO ile disk yerine bellekten okuma simülasyonu
-df_telemetri = pd.read_csv(
-    io.StringIO(csv_icerik),
-    sep=",",
-    parse_dates=["timestamp"],
-    usecols=["timestamp", "vites", "direksiyon_acisi"]
-)
-
-print(df_telemetri)
-print("\nSütun Tipleri:")
-print(df_telemetri.dtypes)
-```
-
-#### Konsol Çıktısı:
-```text
-            timestamp vites  direksiyon_acisi
-0 2026-11-21 14:00:00     D               1.2
-1 2026-11-21 14:00:01     D               0.8
-2 2026-11-21 14:00:02     N              -3.5
-
-Sütun Tipleri:
-timestamp           datetime64[ns]
-vites                       object
-direksiyon_acisi           float64
-dtype: object
-```
-
-#### Sık Yapılan Hatalar ve Çözümü:
-- **`FileNotFoundError`:** Dosya yolunu yazarken Windows ters eğik çizgilerini (`\`) doğrudan kullanmak (`C:\data\test.csv`) kaçış dizisi (escape character) hatasına yol açar.  
-  *Çözüm:* Yolun başına `r` koyarak raw string yapın (`r"C:\data\test.csv"`) veya düz eğik çizgi (`"C:/data/test.csv"`) kullanın.
-- **Karakter Kodlaması (`UnicodeDecodeError`):** Türkçe karakterler içeren dosyalarda `encoding='utf-8'` veya `encoding='iso-8859-9'` parametresi verilmelidir.
-
----
-
-### 2.3 İndeksleme ve Filtreleme: `loc` ve `iloc`
+### 2.2 İndeksleme ve Filtreleme: `loc` ve `iloc`
 
 Pandas'ta verilere erişirken ve filtreleme yaparken kullanılan iki temel indeksleyici vardır:
 - `loc` (*Label-based*): **Etiket / İsim bazlıdır.** Satır ve sütun isimlerine göre arama yapar. En önemli özelliği: Dilimleme (slicing) yapıldığında **bitiş değeri de DAHİLDİR!**
@@ -230,154 +163,9 @@ arac_C   85      45      uyari
 arac_D  110      18  acil_fren
 ```
 
-#### Sık Yapılan Hatalar ve Çözümü:
-- **`SettingWithCopyWarning` Hatası:** `df[df['hiz'] > 70]['durum'] = 'kritik'` şeklinde zincirleme indeksleme (chained indexing) yapıp değer değiştirmeye çalışırsanız Pandas uyarı verir; çünkü bir kopya mı yoksa orijinal veri mi güncellendi garanti edilemez.  
-  *Çözüm:* Değer güncellerken mutlaka doğrudan `df.loc[df['hiz'] > 70, 'durum'] = 'kritik'` kalıbı kullanılmalıdır.
-
 ---
 
-### 2.4 Kayıp Veri Yönetimi: `dropna()` ve `fillna()`
-
-Gerçek saha verilerinde sensörlerin sinyal kaybetmesi veya veri iletim hataları nedeniyle `NaN` (*Not a Number*) değerleri oluşur.
-
-#### a) `dropna()`: Eksik Değer İçeren Satır/Sütunları Silme
-- `axis`: 0 ise satırları, 1 ise sütunları siler (Varsayılan: 0).
-- `how`: `'any'` ise en az bir NaN varsa siler; `'all'` ise satırdaki TÜM elemanlar NaN ise siler.
-- `subset`: Yalnızca belirli sütunlardaki eksikliklere bakarak filtreleme yapmayı sağlar.
-
-#### b) `fillna()`: Eksik Değerleri Belirli Bir Mantıkla Doldurma
-- `value`: Sabit bir değer (örneğin 0) veya istatistiksel bir değer (ortalama, medyan).
-- `method`: `'bfill'` (backward fill - arkadaki değeri kopyala) veya `'ffill'` (forward fill - öndeki son geçerli değeri kopyala - sensör zaman serilerinde çok kullanılır).
-
-#### Kod Örneği:
-```python
-import pandas as pd
-import numpy as np
-
-veriler = {
-    "zaman": [1, 2, 3, 4, 5],
-    "lidar_mesafe": [12.4, np.nan, np.nan, 8.2, 5.1],
-    "kamera_guvenlik_skoru": [0.95, 0.88, np.nan, 0.91, 0.96]
-}
-df = pd.DataFrame(veriler)
-print("Eksik Veri İçeren Tablo:")
-print(df)
-
-# Eksik verileri kontrol etme
-print("\nSütun Bazında NaN Sayısı:")
-print(df.isna().sum())
-
-# 1. dropna ile herhangi bir NaN içeren satırları atma
-df_silinmis = df.dropna()
-print("\ndropna() Sonrası:")
-print(df_silinmis)
-
-# 2. fillna ile lidar eksiklerini ileri taşıma (ffill), kamera skorunu ortalamayla doldurma
-df_doldurulmus = df.copy()
-df_doldurulmus["lidar_mesafe"] = df_doldurulmus["lidar_mesafe"].ffill()
-df_doldurulmus["kamera_guvenlik_skoru"] = df_doldurulmus["kamera_guvenlik_skoru"].fillna(
-    df_doldurulmus["kamera_guvenlik_skoru"].mean()
-)
-
-print("\nfillna() Sonrası:")
-print(df_doldurulmus)
-```
-
-#### Konsol Çıktısı:
-```text
-Eksik Veri İçeren Tablo:
-   zaman  lidar_mesafe  kamera_guvenlik_skoru
-0      1          12.4                   0.95
-1      2           NaN                   0.88
-2      3           NaN                    NaN
-3      4           8.2                   0.91
-4      5           5.1                   0.96
-
-Sütun Bazında NaN Sayısı:
-zaman                    0
-lidar_mesafe             2
-kamera_guvenlik_skoru    1
-dtype: int64
-
-dropna() Sonrası:
-   zaman  lidar_mesafe  kamera_guvenlik_skoru
-0      1          12.4                   0.95
-3      4           8.2                   0.91
-4      5           5.1                   0.96
-
-fillna() Sonrası:
-   zaman  lidar_mesafe  kamera_guvenlik_skoru
-0      1          12.4                  0.950
-1      2          12.4                  0.880
-2      3          12.4                  0.925
-3      4           8.2                  0.910
-4      5           5.1                  0.960
-```
-
-#### Sık Yapılan Hatalar ve Çözümü:
-- **İndeks Bozulması:** `dropna()` yapıldıktan sonra satırlar silinir ancak satır indeksleri (0, 3, 4 şeklinde) boşluklu kalır. Bu durum ileride döngü veya `iloc` işlemlerinde mantıksal hatalara yol açar.  
-  *Çözüm:* Silme işleminden sonra `df.dropna().reset_index(drop=True)` kullanarak indeksleri tekrar 0, 1, 2... şeklinde sıfırlamak en iyi veri işleme pratiğidir.
-
----
-
-### 2.5 Gruplama ve Toplulaştırma: `groupby()`
-
-SQL'deki `GROUP BY` ifadesinin birebir karşılığıdır. "Split-Apply-Combine" (Böl-Uygula-Birleştir) prensibiyle çalışır:
-1. Veriyi belirli bir veya birkaç kategorik sütunun değerlerine göre alt kümelere **böler**.
-2. Her bir alt kümeye bir toplulaştırma fonksiyonu (`mean`, `sum`, `std`, `max`, `min` vb.) **uygular**.
-3. Çıkan sonuçları tek bir özet tabloda **birleştirir**.
-
-#### Önemli Parametreler:
-- `by`: Gruplamanın yapılacağı sütun adı veya sütunlar listesi.
-- `as_index`: Gruplama sütununun sonuç tablosunda indeks mi (`True`) yoksa normal sütun mu (`False`) olacağını belirler.
-
-#### Kod Örneği:
-```python
-import pandas as pd
-
-surus_kayitlari = {
-    "surus_modu": ["Otonom", "Manuel", "Otonom", "Otonom", "Manuel", "Manuel"],
-    "yol_tipi": ["Sehir_Ici", "Sehir_Ici", "Otoyol", "Otoyol", "Sehir_Ici", "Otoyol"],
-    "ortalama_hiz": [35.0, 42.0, 115.0, 118.0, 38.0, 125.0],
-    "enerji_tuketimi_kwh": [14.2, 18.5, 21.0, 19.8, 17.9, 24.2]
-}
-df_surus = pd.DataFrame(surus_kayitlari)
-
-# Sürüş moduna göre ortalama tüketim ve hız
-ozet_mod = df_surus.groupby("surus_modu")[["ortalama_hiz", "enerji_tuketimi_kwh"]].mean()
-print("Sürüş Moduna Göre Ortalama Değerler:")
-print(ozet_mod)
-
-# Çoklu gruplama ve birden fazla istatistik hesabı (.agg() kullanımı)
-ayrintili_analiz = df_surus.groupby(["surus_modu", "yol_tipi"]).agg({
-    "ortalama_hiz": ["mean", "max"],
-    "enerji_tuketimi_kwh": ["mean", "std"]
-})
-print("\nÇok Seviyeli Toplulaştırma Analizi:")
-print(ayrintili_analiz)
-```
-
-#### Konsol Çıktısı:
-```text
-Sürüş Moduna Göre Ortalama Değerler:
-            ortalama_hiz  enerji_tuketimi_kwh
-surus_modu                                   
-Manuel         68.333333            20.200000
-Otonom         89.333333            18.333333
-
-Çok Seviyeli Toplulaştırma Analizi:
-                     ortalama_hiz      enerji_tuketimi_kwh          
-                             mean  max                mean       std
-surus_modu yol_tipi                                                 
-Manuel     Otoyol           125.0  125               24.20       NaN
-           Sehir_Ici         40.0   42               18.20  0.424264
-Otonom     Otoyol           116.5  118               20.40  0.848528
-           Sehir_Ici         35.0   35               14.20       NaN
-```
-
----
-
-### 2.6 Betimsel İstatistik Özeti: `describe()`
+### 2.3 Betimsel İstatistik Özeti: `describe()`
 
 Veri kümesindeki sayısal sütunların merkezi eğilim, yayılım ve dağılım ölçülerini tek seferde hesaplayan en pratik keşifsel veri analizi (EDA) fonksiyonudur.
 
@@ -443,7 +231,7 @@ max     120.000000         1.700000           NaN
 
 ---
 
-### 2.7 Sıralama İşlemleri: `sort_values()`
+### 2.4 Sıralama İşlemleri: `sort_values()`
 
 Tabloyu bir veya birden fazla sütunun değerlerine göre artan (ascending) veya azalan (descending) sırada yeniden dizer.
 
